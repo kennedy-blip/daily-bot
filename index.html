@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DailyBot - Robot Helper System</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #eef7ff;
+      --muted: #9db0c9;
+      --line: rgba(173, 216, 255, 0.18);
+      --panel: rgba(8, 18, 35, 0.78);
+      --cyan: #48e5ff;
+      --green: #8fffcb;
+      --violet: #b99cff;
+      --amber: #ffd166;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #050914;
+      color: var(--ink);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    ::selection {
+      background: rgba(72, 229, 255, 0.32);
+      color: white;
+    }
+
+    .world {
+      position: fixed;
+      inset: 0;
+      z-index: -3;
+      background:
+        radial-gradient(circle at 82% 16%, rgba(72, 229, 255, 0.18), transparent 30rem),
+        radial-gradient(circle at 10% 32%, rgba(185, 156, 255, 0.16), transparent 24rem),
+        linear-gradient(135deg, #050914 0%, #091326 52%, #040712 100%);
+    }
+
+    .world::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+      background-size: 76px 76px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.75), transparent 90%);
+    }
+
+    .world::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(110deg, transparent 0%, rgba(72, 229, 255, 0.08) 47%, transparent 54%);
+      transform: translateX(-120%);
+      animation: sweep 9s ease-in-out infinite;
+    }
+
+    .glass-nav {
+      background: rgba(4, 9, 20, 0.72);
+      border: 1px solid rgba(190, 224, 255, 0.12);
+      backdrop-filter: blur(18px);
+      box-shadow: 0 18px 55px rgba(0, 0, 0, 0.28);
+    }
+
+    .nav-link {
+      color: rgba(238, 247, 255, 0.68);
+      transition: color 180ms ease, transform 180ms ease;
+    }
+
+    .nav-link:hover,
+    .nav-link:focus-visible {
+      color: white;
+      transform: translateY(-1px);
+      outline: none;
+    }
+
+    .btn-primary,
+    .btn-secondary,
+    .btn-danger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      min-height: 3rem;
+      border-radius: 999px;
+      padding: 0.75rem 1.2rem;
+      font-weight: 800;
+      transition: transform 180ms ease, box-shadow 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .btn-primary {
+      color: #03101a;
+      background: linear-gradient(135deg, var(--green), var(--cyan));
+      box-shadow: 0 18px 40px rgba(72, 229, 255, 0.18);
+    }
+
+    .btn-secondary {
+      color: var(--ink);
+      border: 1px solid rgba(190, 224, 255, 0.22);
+      background: rgba(255, 255, 255, 0.055);
+    }
+
+    .btn-danger {
+      color: #ffe9e9;
+      border: 1px solid rgba(255, 120, 120, 0.34);
+      background: rgba(255, 94, 94, 0.1);
+    }
+
+    .btn-primary:hover,
+    .btn-secondary:hover,
+    .btn-danger:hover {
+      transform: translateY(-2px);
+    }
+
+    .btn-primary:disabled,
+    .btn-secondary:disabled,
+    .btn-danger:disabled {
+      cursor: not-allowed;
+      opacity: 0.55;
+      transform: none;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(320px, 0.9fr);
+      gap: clamp(2rem, 5vw, 5rem);
+      align-items: center;
+    }
+
+    .brand-lockup {
+      letter-spacing: -0.09em;
+      line-height: 0.82;
+      text-shadow: 0 24px 70px rgba(72, 229, 255, 0.15);
+    }
+
+    .brand-lockup span {
+      display: block;
+    }
+
+    .robot-scene {
+      position: relative;
+      min-height: clamp(400px, 60vw, 680px);
+      display: grid;
+      place-items: center;
+      isolation: isolate;
+    }
+
+    .robot-glow {
+      position: absolute;
+      width: min(78vw, 660px);
+      aspect-ratio: 1;
+      border-radius: 999px;
+      background:
+        radial-gradient(circle, rgba(72, 229, 255, 0.22), transparent 55%),
+        radial-gradient(circle at 50% 65%, rgba(143, 255, 203, 0.18), transparent 42%);
+      filter: blur(3px);
+      z-index: -2;
+    }
+
+    .orbit {
+      position: absolute;
+      width: min(72vw, 560px);
+      aspect-ratio: 1;
+      border: 1px solid rgba(130, 213, 255, 0.18);
+      border-radius: 999px;
+      transform-style: preserve-3d;
+      animation: orbit 18s linear infinite;
+    }
+
+    .orbit.two {
+      width: min(58vw, 445px);
+      border-color: rgba(143, 255, 203, 0.2);
+      animation-duration: 13s;
+      animation-direction: reverse;
+      transform: rotateX(72deg);
+    }
+
+    .orbit::after {
+      content: "";
+      position: absolute;
+      top: 9%;
+      left: 50%;
+      width: 0.7rem;
+      height: 0.7rem;
+      border-radius: 999px;
+      background: var(--cyan);
+      box-shadow: 0 0 28px var(--cyan);
+    }
+
+    .robot {
+      position: relative;
+      width: min(58vw, 380px);
+      height: min(70vw, 510px);
+      animation: robotFloat 5.6s ease-in-out infinite;
+    }
+
+    .antenna {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 0.35rem;
+      height: 4.2rem;
+      transform: translateX(-50%);
+      background: linear-gradient(var(--cyan), transparent);
+    }
+
+    .antenna::before {
+      content: "";
+      position: absolute;
+      top: -0.85rem;
+      left: 50%;
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 999px;
+      background: var(--green);
+      transform: translateX(-50%);
+      box-shadow: 0 0 36px var(--green);
+      animation: pulseDot 2.2s ease-in-out infinite;
+    }
+
+    .head {
+      position: absolute;
+      top: 3.7rem;
+      left: 50%;
+      width: 74%;
+      height: 35%;
+      transform: translateX(-50%);
+      border-radius: 34% 34% 28% 28% / 42% 42% 26% 26%;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, 0.96), rgba(157, 191, 218, 0.86)),
+        #dcecff;
+      box-shadow:
+        inset -18px -24px 45px rgba(24, 54, 82, 0.23),
+        inset 16px 18px 35px rgba(255, 255, 255, 0.5),
+        0 30px 80px rgba(0, 0, 0, 0.35);
+    }
+
+    .visor {
+      position: absolute;
+      left: 12%;
+      right: 12%;
+      top: 34%;
+      height: 31%;
+      overflow: hidden;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #06111d, #0c2440);
+      box-shadow: inset 0 0 22px rgba(72, 229, 255, 0.24);
+    }
+
+    .visor::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(72, 229, 255, 0.26), transparent);
+      transform: translateX(-120%);
+      animation: visorSweep 3.2s ease-in-out infinite;
+    }
+
+    .eye {
+      position: absolute;
+      top: 50%;
+      width: 1.3rem;
+      height: 1.3rem;
+      border-radius: 999px;
+      background: var(--cyan);
+      box-shadow: 0 0 22px var(--cyan);
+      transform: translateY(-50%);
+      animation: eyeBlink 4.8s ease-in-out infinite;
+    }
+
+    .eye.left {
+      left: 27%;
+    }
+
+    .eye.right {
+      right: 27%;
+    }
+
+    .ear {
+      position: absolute;
+      top: 42%;
+      width: 1.45rem;
+      height: 3.9rem;
+      border-radius: 999px;
+      background: rgba(143, 255, 203, 0.95);
+      box-shadow: 0 0 28px rgba(143, 255, 203, 0.5);
+    }
+
+    .ear.left {
+      left: -0.65rem;
+    }
+
+    .ear.right {
+      right: -0.65rem;
+    }
+
+    .body {
+      position: absolute;
+      left: 50%;
+      top: 38%;
+      width: 63%;
+      height: 43%;
+      transform: translateX(-50%);
+      border-radius: 36% 36% 42% 42% / 28% 28% 24% 24%;
+      background: linear-gradient(145deg, #f7fbff, #9bb8d0);
+      box-shadow:
+        inset -16px -28px 42px rgba(18, 52, 80, 0.25),
+        0 32px 70px rgba(0, 0, 0, 0.36);
+    }
+
+    .core {
+      position: absolute;
+      left: 50%;
+      top: 34%;
+      width: 5.8rem;
+      height: 5.8rem;
+      transform: translate(-50%, -50%);
+      border: 0.65rem solid rgba(7, 25, 41, 0.86);
+      border-radius: 999px;
+      background: conic-gradient(from 0deg, var(--green), var(--cyan), var(--violet), var(--green));
+      box-shadow: 0 0 38px rgba(72, 229, 255, 0.42);
+      animation: coreSpin 6s linear infinite;
+    }
+
+    .core::after {
+      content: "";
+      position: absolute;
+      inset: 1rem;
+      border-radius: 999px;
+      background: #07111f;
+    }
+
+    .arm {
+      position: absolute;
+      top: 48%;
+      width: 4.3rem;
+      height: 9.5rem;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #edf7ff, #85a8c4);
+      transform-origin: top center;
+      box-shadow: 0 18px 35px rgba(0, 0, 0, 0.25);
+    }
+
+    .arm.left {
+      left: 4%;
+      transform: rotate(17deg);
+    }
+
+    .arm.right {
+      right: 4%;
+      transform: rotate(-17deg);
+      animation: waveArm 4.4s ease-in-out infinite;
+    }
+
+    .hand {
+      position: absolute;
+      bottom: -0.85rem;
+      left: 50%;
+      width: 3.4rem;
+      height: 3.4rem;
+      border-radius: 999px;
+      background: #e8f7ff;
+      transform: translateX(-50%);
+      box-shadow: inset -10px -12px 20px rgba(30, 65, 93, 0.18);
+    }
+
+    .base-shadow {
+      position: absolute;
+      bottom: 4%;
+      left: 50%;
+      width: 70%;
+      height: 1.5rem;
+      border-radius: 999px;
+      background: rgba(15, 28, 44, 0.75);
+      filter: blur(12px);
+      transform: translateX(-50%);
+      animation: shadowPulse 5.6s ease-in-out infinite;
+    }
+
+    .surface {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+      backdrop-filter: blur(20px);
+    }
+
+    .input-control {
+      width: 100%;
+      border: 1px solid rgba(190, 224, 255, 0.18);
+      border-radius: 1.05rem;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 0.9rem 1rem;
+      color: white;
+      outline: none;
+      transition: border-color 180ms ease, box-shadow 180ms ease, background 180ms ease;
+    }
+
+    .input-control:focus {
+      border-color: rgba(72, 229, 255, 0.8);
+      box-shadow: 0 0 0 4px rgba(72, 229, 255, 0.1);
+      background: rgba(255, 255, 255, 0.095);
+    }
+
+    .input-control::placeholder {
+      color: rgba(238, 247, 255, 0.45);
+    }
+
+    select.input-control {
+      color-scheme: dark;
+    }
+
+    .task-row {
+      border: 1px solid rgba(190, 224, 255, 0.13);
+      background: rgba(255, 255, 255, 0.055);
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .task-row:hover {
+      transform: translateY(-1px);
+      border-color: rgba(72, 229, 255, 0.28);
+    }
+
+    .task-row.is-active {
+      border-color: rgba(143, 255, 203, 0.72);
+      background: rgba(143, 255, 203, 0.1);
+      animation: taskPulse 1.2s ease-in-out infinite;
+    }
+
+    .task-row.is-done {
+      opacity: 0.58;
+    }
+
+    .task-row.is-done .task-title {
+      text-decoration: line-through;
+    }
+
+    .status-dot {
+      width: 0.65rem;
+      height: 0.65rem;
+      border-radius: 999px;
+      background: var(--green);
+      box-shadow: 0 0 20px var(--green);
+    }
+
+    .meter {
+      height: 0.7rem;
+      overflow: hidden;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    .meter > span {
+      display: block;
+      height: 100%;
+      width: 0;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--green), var(--cyan));
+      transition: width 420ms ease;
+    }
+
+    .template-btn {
+      border: 1px solid rgba(190, 224, 255, 0.16);
+      border-radius: 1.1rem;
+      background: rgba(255, 255, 255, 0.055);
+      padding: 1rem;
+      text-align: left;
+      transition: transform 180ms ease, border-color 180ms ease, background 180ms ease;
+    }
+
+    .template-btn:hover,
+    .template-btn:focus-visible {
+      transform: translateY(-2px);
+      border-color: rgba(72, 229, 255, 0.42);
+      background: rgba(72, 229, 255, 0.08);
+      outline: none;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .switch {
+      position: relative;
+      width: 3.1rem;
+      height: 1.7rem;
+      flex: none;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.13);
+      border: 1px solid rgba(190, 224, 255, 0.16);
+      transition: background 180ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 0.22rem;
+      left: 0.22rem;
+      width: 1.15rem;
+      height: 1.15rem;
+      border-radius: 999px;
+      background: white;
+      transition: transform 180ms ease;
+    }
+
+    .toggle input:checked + .switch {
+      background: rgba(72, 229, 255, 0.44);
+    }
+
+    .toggle input:checked + .switch::after {
+      transform: translateX(1.35rem);
+    }
+
+    .empty-state {
+      border: 1px dashed rgba(190, 224, 255, 0.22);
+      border-radius: 1.2rem;
+      color: rgba(238, 247, 255, 0.62);
+    }
+
+    @keyframes sweep {
+      0%, 40% { transform: translateX(-120%); }
+      72%, 100% { transform: translateX(120%); }
+    }
+
+    @keyframes robotFloat {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-18px); }
+    }
+
+    @keyframes shadowPulse {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.72; }
+      50% { transform: translateX(-50%) scale(0.86); opacity: 0.45; }
+    }
+
+    @keyframes orbit {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { transform: translateX(-50%) scale(1); opacity: 1; }
+      50% { transform: translateX(-50%) scale(1.35); opacity: 0.68; }
+    }
+
+    @keyframes visorSweep {
+      0%, 35% { transform: translateX(-120%); }
+      70%, 100% { transform: translateX(120%); }
+    }
+
+    @keyframes eyeBlink {
+      0%, 92%, 100% { transform: translateY(-50%) scaleY(1); }
+      95% { transform: translateY(-50%) scaleY(0.18); }
+    }
+
+    @keyframes coreSpin {
+      to { transform: translate(-50%, -50%) rotate(360deg); }
+    }
+
+    @keyframes waveArm {
+      0%, 100% { transform: rotate(-17deg); }
+      50% { transform: rotate(-28deg) translateY(-4px); }
+    }
+
+    @keyframes taskPulse {
+      0%, 100% { box-shadow: 0 0 0 rgba(143, 255, 203, 0); }
+      50% { box-shadow: 0 0 32px rgba(143, 255, 203, 0.16); }
+    }
+
+    @media (max-width: 920px) {
+      .hero-grid {
+        grid-template-columns: 1fr;
+        padding-top: 7rem;
+      }
+
+      .robot-scene {
+        min-height: 440px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.001ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="world" aria-hidden="true"></div>
+
+  <header class="fixed left-0 right-0 top-0 z-50 px-4 py-4 sm:px-6">
+    <nav class="glass-nav mx-auto flex max-w-7xl items-center justify-between rounded-full px-4 py-3 sm:px-6" aria-label="Primary navigation">
+      <a href="#home" class="flex items-center gap-3 font-black tracking-tight text-white" aria-label="DailyBot home">
+        <span class="grid h-9 w-9 place-items-center rounded-full bg-cyan-300 text-sm font-black text-slate-950">DB</span>
+        <span>DailyBot</span>
+      </a>
+      <div class="hidden items-center gap-7 text-sm font-bold md:flex">
+        <a class="nav-link" href="#system">System</a>
+        <a class="nav-link" href="#routines">Routines</a>
+        <a class="nav-link" href="#safety">Safety</a>
+      </div>
+      <a class="btn-secondary !min-h-10 !px-4 !py-2 text-sm" href="#system">Open Console</a>
+    </nav>
+  </header>
+
+  <main id="home">
+    <section class="mx-auto min-h-screen max-w-7xl px-5 pb-16 pt-24 sm:px-8 lg:pt-28">
+      <div class="hero-grid min-h-[calc(100vh-7rem)]">
+        <div>
+          <p class="mb-5 text-sm font-black uppercase tracking-[0.42em] text-cyan-200">Personal robot helper system</p>
+          <h1 class="brand-lockup text-[clamp(4.3rem,13vw,12.5rem)] font-black uppercase text-white">
+            <span>Daily</span>
+            <span class="text-cyan-200">Bot</span>
+          </h1>
+          <p class="mt-8 max-w-2xl text-xl leading-8 text-slate-300 sm:text-2xl sm:leading-9">
+            Plan chores, reminders, wellness checks, and home support with a calm robot console built for everyday life.
+          </p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a class="btn-primary" href="#system">Start Daily Assist</a>
+            <button id="heroDemoBtn" class="btn-secondary" type="button">Load Demo Day</button>
+          </div>
+        </div>
+
+        <div class="robot-scene" aria-label="Animated DailyBot robot assistant">
+          <div class="robot-glow"></div>
+          <div class="orbit"></div>
+          <div class="orbit two"></div>
+          <div class="robot" aria-hidden="true">
+            <div class="antenna"></div>
+            <div class="head">
+              <div class="ear left"></div>
+              <div class="ear right"></div>
+              <div class="visor">
+                <span class="eye left"></span>
+                <span class="eye right"></span>
+              </div>
+            </div>
+            <div class="arm left"><span class="hand"></span></div>
+            <div class="arm right"><span class="hand"></span></div>
+            <div class="body">
+              <div class="core"></div>
+            </div>
+            <div class="base-shadow"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="system" class="px-5 py-20 sm:px-8">
+      <div class="mx-auto max-w-7xl">
+        <div class="max-w-3xl">
+          <p class="text-sm font-black uppercase tracking-[0.34em] text-cyan-200">Command center</p>
+          <h2 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">Build today's assist plan.</h2>
+          <p class="mt-5 text-lg leading-8 text-slate-300">Add activities manually, speak or type a command, then let DailyBot sequence the day around the next helpful action.</p>
+        </div>
+
+        <div class="mt-10 grid gap-6 lg:grid-cols-[1.18fr_0.82fr]">
+          <div class="surface rounded-[2rem] p-5 sm:p-7">
+            <form id="taskForm" class="grid gap-4" autocomplete="off">
+              <div class="grid gap-4 md:grid-cols-[1fr_11rem]">
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Activity</span>
+                  <input id="taskName" class="input-control" type="text" placeholder="Example: remind me to take medicine" required>
+                </label>
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Time</span>
+                  <input id="taskTime" class="input-control" type="time" required>
+                </label>
+              </div>
+              <div class="grid gap-4 md:grid-cols-3">
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Activity type</span>
+                  <select id="taskArea" class="input-control">
+                    <option>Home</option>
+                    <option>Health</option>
+                    <option>Meals</option>
+                    <option>Work</option>
+                    <option>Mobility</option>
+                    <option>Companionship</option>
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Priority</span>
+                  <select id="taskPriority" class="input-control">
+                    <option>Core</option>
+                    <option>Helpful</option>
+                    <option>Optional</option>
+                  </select>
+                </label>
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Robot action</span>
+                  <select id="taskAction" class="input-control">
+                    <option>Reminder</option>
+                    <option>Guidance</option>
+                    <option>Monitor</option>
+                    <option>Companion</option>
+                  </select>
+                </label>
+              </div>
+              <button class="btn-primary w-full sm:w-fit" type="submit">Add To Robot Queue</button>
+            </form>
+
+            <div class="mt-8 border-t border-white/10 pt-7">
+              <form id="commandForm" class="grid gap-3 md:grid-cols-[1fr_auto_auto]" autocomplete="off">
+                <label class="block">
+                  <span class="mb-2 block text-sm font-bold text-slate-300">Quick command</span>
+                  <input id="commandInput" class="input-control" type="text" placeholder="Try: remind me to drink water at 15:30">
+                </label>
+                <button class="btn-secondary self-end" type="submit">Parse Command</button>
+                <button id="voiceBtn" class="btn-secondary self-end" type="button">Use Voice</button>
+              </form>
+            </div>
+
+            <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h3 class="text-2xl font-black text-white">Activity Queue</h3>
+                <p id="queueSummary" class="mt-1 text-sm text-slate-400">No activities loaded yet.</p>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                <button id="runBtn" class="btn-primary !min-h-11 !px-4 !py-2 text-sm" type="button">Run Assist Mode</button>
+                <button id="clearDoneBtn" class="btn-secondary !min-h-11 !px-4 !py-2 text-sm" type="button">Clear Done</button>
+              </div>
+            </div>
+
+            <div id="taskList" class="mt-5 grid gap-3" aria-live="polite"></div>
+          </div>
+
+          <aside class="surface rounded-[2rem] p-5 sm:p-7" aria-label="Robot status panel">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <p class="text-sm font-black uppercase tracking-[0.28em] text-cyan-200">Robot status</p>
+                <h3 id="statusTitle" class="mt-3 text-3xl font-black text-white">Ready to help</h3>
+              </div>
+              <span class="status-dot" aria-hidden="true"></span>
+            </div>
+
+            <div class="mt-7 space-y-5">
+              <div>
+                <div class="flex items-center justify-between text-sm font-bold text-slate-300">
+                  <span>Daily progress</span>
+                  <span id="progressText">0%</span>
+                </div>
+                <div class="meter mt-2"><span id="progressBar"></span></div>
+              </div>
+              <div>
+                <div class="flex items-center justify-between text-sm font-bold text-slate-300">
+                  <span>Battery estimate</span>
+                  <span id="batteryText">100%</span>
+                </div>
+                <div class="meter mt-2"><span id="batteryBar"></span></div>
+              </div>
+            </div>
+
+            <div class="mt-7 rounded-3xl border border-cyan-200/15 bg-cyan-200/5 p-5">
+              <p class="text-sm font-black uppercase tracking-[0.24em] text-cyan-100">Assistant message</p>
+              <p id="robotMessage" class="mt-3 text-lg leading-8 text-slate-200">Add an activity or load a demo day so I can organize useful help.</p>
+            </div>
+
+            <dl class="mt-7 grid gap-4 text-sm">
+              <div class="flex items-start justify-between gap-5 border-b border-white/10 pb-4">
+                <dt class="font-bold text-slate-400">Next focus</dt>
+                <dd id="nextFocus" class="max-w-[13rem] text-right font-black text-white">Waiting</dd>
+              </div>
+              <div class="flex items-start justify-between gap-5 border-b border-white/10 pb-4">
+                <dt class="font-bold text-slate-400">Mode</dt>
+                <dd id="modeText" class="font-black text-white">Balanced</dd>
+              </div>
+              <div class="flex items-start justify-between gap-5">
+                <dt class="font-bold text-slate-400">Last update</dt>
+                <dd id="lastUpdate" class="font-black text-white">Now</dd>
+              </div>
+            </dl>
+
+            <div class="mt-7 grid gap-3">
+              <label class="toggle">
+                <input id="quietToggle" type="checkbox">
+                <span class="switch" aria-hidden="true"></span>
+                <span class="font-bold text-slate-300">Quiet reminder mode</span>
+              </label>
+              <label class="toggle">
+                <input id="safetyToggle" type="checkbox" checked>
+                <span class="switch" aria-hidden="true"></span>
+                <span class="font-bold text-slate-300">Safety confirmation before movement</span>
+              </label>
+              <button id="speakBtn" class="btn-secondary mt-2 w-full" type="button">Speak Status</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section id="routines" class="px-5 py-20 sm:px-8">
+      <div class="mx-auto max-w-7xl">
+        <div class="max-w-3xl">
+          <p class="text-sm font-black uppercase tracking-[0.34em] text-cyan-200">Routine templates</p>
+          <h2 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">Add a complete support routine.</h2>
+          <p class="mt-5 text-lg leading-8 text-slate-300">Choose one routine and DailyBot adds practical steps for home care, health, focus, or evening wind down.</p>
+        </div>
+        <div id="templateGrid" class="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-4"></div>
+      </div>
+    </section>
+
+    <section id="safety" class="px-5 py-20 sm:px-8">
+      <div class="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-start">
+        <div>
+          <p class="text-sm font-black uppercase tracking-[0.34em] text-cyan-200">Safe by design</p>
+          <h2 class="mt-4 text-4xl font-black tracking-tight text-white sm:text-6xl">Daily help should feel predictable.</h2>
+          <p class="mt-5 text-lg leading-8 text-slate-300">This prototype keeps movement, privacy, and reminders transparent so the robot assists without surprising the home.</p>
+        </div>
+
+        <div class="surface rounded-[2rem] p-5 sm:p-7">
+          <ol class="grid gap-5 text-slate-300">
+            <li class="border-b border-white/10 pb-5">
+              <strong class="block text-xl text-white">1. Confirm before movement</strong>
+              DailyBot asks for confirmation before any task that implies motion, delivery, or room changes.
+            </li>
+            <li class="border-b border-white/10 pb-5">
+              <strong class="block text-xl text-white">2. Keep reminders respectful</strong>
+              Quiet mode switches alerts to softer text updates for study time, rest, or shared spaces.
+            </li>
+            <li class="border-b border-white/10 pb-5">
+              <strong class="block text-xl text-white">3. Store only local plans</strong>
+              Activities are saved in this browser with localStorage, so the demo can run without a server.
+            </li>
+            <li>
+              <strong class="block text-xl text-white">4. Make the next action obvious</strong>
+              The queue highlights the active item when assist mode runs, showing exactly what the robot is focused on.
+            </li>
+          </ol>
+          <button id="resetBtn" class="btn-danger mt-7 w-full sm:w-fit" type="button">Reset Prototype Data</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="px-5 py-10 text-center text-sm font-bold text-slate-500 sm:px-8">
+    DailyBot prototype built with vanilla HTML, CSS, and JavaScript.
+  </footer>
+
+  <script>
+    const STORAGE_KEY = "dailybot.tasks.v1";
+    const SETTINGS_KEY = "dailybot.settings.v1";
+
+    const demoTasks = [
+      { title: "Open curtains and read morning plan", area: "Home", time: "07:00", priority: "Core", action: "Guidance" },
+      { title: "Medicine and water reminder", area: "Health", time: "08:00", priority: "Core", action: "Reminder" },
+      { title: "Start laundry and check supplies", area: "Home", time: "10:30", priority: "Helpful", action: "Monitor" },
+      { title: "Prepare lunch checklist", area: "Meals", time: "12:15", priority: "Helpful", action: "Guidance" },
+      { title: "Stretch break with breathing timer", area: "Health", time: "15:00", priority: "Optional", action: "Companion" },
+      { title: "Evening room reset", area: "Home", time: "19:30", priority: "Helpful", action: "Monitor" }
+    ];
+
+    const routineTemplates = {
+      morning: {
+        name: "Morning Launch",
+        summary: "Wake, hydrate, plan, and start the home gently.",
+        tasks: [
+          { title: "Open curtains and play weather brief", area: "Home", time: "07:00", priority: "Core", action: "Guidance" },
+          { title: "Hydration reminder", area: "Health", time: "07:15", priority: "Core", action: "Reminder" },
+          { title: "Review top three priorities", area: "Work", time: "07:35", priority: "Helpful", action: "Guidance" }
+        ]
+      },
+      health: {
+        name: "Wellness Check",
+        summary: "Medication, movement, water, and a calm check-in.",
+        tasks: [
+          { title: "Medicine reminder", area: "Health", time: "08:00", priority: "Core", action: "Reminder" },
+          { title: "Ten minute stretch guide", area: "Health", time: "10:00", priority: "Helpful", action: "Companion" },
+          { title: "Evening wellness check-in", area: "Health", time: "20:15", priority: "Helpful", action: "Monitor" }
+        ]
+      },
+      home: {
+        name: "Home Care",
+        summary: "Simple reminders for cleaning, laundry, and supplies.",
+        tasks: [
+          { title: "Start laundry cycle", area: "Home", time: "09:30", priority: "Helpful", action: "Reminder" },
+          { title: "Kitchen counter reset", area: "Home", time: "13:30", priority: "Optional", action: "Monitor" },
+          { title: "Check grocery staples", area: "Meals", time: "17:00", priority: "Helpful", action: "Guidance" }
+        ]
+      },
+      evening: {
+        name: "Evening Wind Down",
+        summary: "Close the day with a tidy home and softer pace.",
+        tasks: [
+          { title: "Dim lights and start quiet mode", area: "Home", time: "20:00", priority: "Helpful", action: "Monitor" },
+          { title: "Prepare tomorrow checklist", area: "Work", time: "20:20", priority: "Helpful", action: "Guidance" },
+          { title: "Bedtime hydration reminder", area: "Health", time: "21:15", priority: "Optional", action: "Reminder" }
+        ]
+      }
+    };
+
+    const els = {
+      taskForm: document.querySelector("#taskForm"),
+      taskName: document.querySelector("#taskName"),
+      taskTime: document.querySelector("#taskTime"),
+      taskArea: document.querySelector("#taskArea"),
+      taskPriority: document.querySelector("#taskPriority"),
+      taskAction: document.querySelector("#taskAction"),
+      commandForm: document.querySelector("#commandForm"),
+      commandInput: document.querySelector("#commandInput"),
+      voiceBtn: document.querySelector("#voiceBtn"),
+      taskList: document.querySelector("#taskList"),
+      queueSummary: document.querySelector("#queueSummary"),
+      runBtn: document.querySelector("#runBtn"),
+      clearDoneBtn: document.querySelector("#clearDoneBtn"),
+      progressText: document.querySelector("#progressText"),
+      progressBar: document.querySelector("#progressBar"),
+      batteryText: document.querySelector("#batteryText"),
+      batteryBar: document.querySelector("#batteryBar"),
+      robotMessage: document.querySelector("#robotMessage"),
+      statusTitle: document.querySelector("#statusTitle"),
+      nextFocus: document.querySelector("#nextFocus"),
+      modeText: document.querySelector("#modeText"),
+      lastUpdate: document.querySelector("#lastUpdate"),
+      quietToggle: document.querySelector("#quietToggle"),
+      safetyToggle: document.querySelector("#safetyToggle"),
+      speakBtn: document.querySelector("#speakBtn"),
+      templateGrid: document.querySelector("#templateGrid"),
+      resetBtn: document.querySelector("#resetBtn"),
+      heroDemoBtn: document.querySelector("#heroDemoBtn")
+    };
+
+    const state = {
+      tasks: loadTasks(),
+      settings: loadSettings(),
+      activeTaskId: null,
+      isRunning: false
+    };
+
+    function makeId() {
+      if (window.crypto && window.crypto.randomUUID) {
+        return window.crypto.randomUUID();
+      }
+      return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    }
+
+    function loadTasks() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        return Array.isArray(saved) ? saved : [];
+      } catch (error) {
+        return [];
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        return {
+          quiet: Boolean(saved && saved.quiet),
+          safety: saved && typeof saved.safety === "boolean" ? saved.safety : true
+        };
+      } catch (error) {
+        return { quiet: false, safety: true };
+      }
+    }
+
+    function saveTasks() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks));
+      } catch (error) {
+        setRobotMessage("Plan saved for this session only because browser storage is unavailable.", "Storage limited");
+      }
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+      } catch (error) {
+        setRobotMessage("Settings saved for this session only because browser storage is unavailable.", "Storage limited");
+      }
+    }
+
+    function normalizeTask(task) {
+      return {
+        id: task.id || makeId(),
+        title: task.title.trim(),
+        area: task.area || "Home",
+        time: task.time || currentTimeValue(),
+        priority: task.priority || "Helpful",
+        action: task.action || "Reminder",
+        done: Boolean(task.done),
+        createdAt: task.createdAt || Date.now()
+      };
+    }
+
+    function currentTimeValue(offsetMinutes = 30) {
+      const date = new Date(Date.now() + offsetMinutes * 60000);
+      const hours = String(date.getHours()).padStart(2, "0");
+      const minutes = String(date.getMinutes()).padStart(2, "0");
+      return `${hours}:${minutes}`;
+    }
+
+    function toMinutes(time) {
+      const [hours, minutes] = time.split(":").map(Number);
+      return hours * 60 + minutes;
+    }
+
+    function formatTime(time) {
+      const [hourString, minuteString] = time.split(":");
+      let hours = Number(hourString);
+      const suffix = hours >= 12 ? "PM" : "AM";
+      hours = hours % 12 || 12;
+      return `${hours}:${minuteString} ${suffix}`;
+    }
+
+    function sortTasks(tasks) {
+      return [...tasks].sort((a, b) => toMinutes(a.time) - toMinutes(b.time) || a.createdAt - b.createdAt);
+    }
+
+    function setRobotMessage(message, title = "Ready to help") {
+      els.robotMessage.textContent = message;
+      els.statusTitle.textContent = title;
+      els.lastUpdate.textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    }
+
+    function speak(text) {
+      if (state.settings.quiet || !("speechSynthesis" in window)) {
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.rate = 0.92;
+      utterance.pitch = 1.02;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function addTask(task, message = "Activity added to the robot queue.") {
+      state.tasks.push(normalizeTask(task));
+      saveTasks();
+      render();
+      setRobotMessage(message, "Plan updated");
+    }
+
+    function addTasks(tasks, message) {
+      state.tasks = state.tasks.concat(tasks.map(normalizeTask));
+      saveTasks();
+      render();
+      setRobotMessage(message, "Routine loaded");
+    }
+
+    function inferArea(text) {
+      const value = text.toLowerCase();
+      if (/medicine|water|stretch|walk|exercise|breath|health|sleep/.test(value)) return "Health";
+      if (/breakfast|lunch|dinner|meal|cook|grocery|kitchen/.test(value)) return "Meals";
+      if (/email|study|work|meeting|focus|priority|call/.test(value)) return "Work";
+      if (/ride|appointment|errand|travel|pickup/.test(value)) return "Mobility";
+      if (/friend|family|visit|chat|compan/.test(value)) return "Companionship";
+      return "Home";
+    }
+
+    function inferAction(text) {
+      const value = text.toLowerCase();
+      if (/check|watch|monitor|track/.test(value)) return "Monitor";
+      if (/guide|show|help|prepare|plan/.test(value)) return "Guidance";
+      if (/talk|chat|companion|practice/.test(value)) return "Companion";
+      return "Reminder";
+    }
+
+    function parseTimeFromCommand(command) {
+      const explicitMatch = command.match(/\b(?:at|by|around)\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\b/i);
+      const clockMatch = command.match(/\b(\d{1,2}):(\d{2})\s*(am|pm)?\b/i);
+      const meridiemMatch = command.match(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/i);
+      const timeMatch = explicitMatch || clockMatch || meridiemMatch;
+      if (!timeMatch) return currentTimeValue(45);
+
+      let hours = Number(timeMatch[1]);
+      const minutes = Number(timeMatch[2] || 0);
+      const meridiem = timeMatch[3] ? timeMatch[3].toLowerCase() : "";
+
+      if (meridiem === "pm" && hours < 12) hours += 12;
+      if (meridiem === "am" && hours === 12) hours = 0;
+      if (hours > 23 || minutes > 59) return currentTimeValue(45);
+
+      return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+    }
+
+    function titleFromCommand(command) {
+      return command
+        .replace(/\b(?:please|dailybot|robot|can you|could you|remind me to|remind me|add|schedule|at|by|around)\b/gi, " ")
+        .replace(/\b\d{1,2}(?::\d{2})?\s*(am|pm)?\b/gi, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .replace(/^to\s+/i, "") || "Helpful daily activity";
+    }
+
+    function handleCommand(command) {
+      const cleanCommand = command.trim();
+      if (!cleanCommand) {
+        setRobotMessage("Type a command like: remind me to drink water at 15:30.", "Need a command");
+        return;
+      }
+
+      const task = {
+        title: sentenceCase(titleFromCommand(cleanCommand)),
+        area: inferArea(cleanCommand),
+        time: parseTimeFromCommand(cleanCommand),
+        priority: /medicine|appointment|pay|urgent|must|important/i.test(cleanCommand) ? "Core" : "Helpful",
+        action: inferAction(cleanCommand)
+      };
+
+      addTask(task, `I understood: ${task.title} at ${formatTime(task.time)}.`);
+      els.commandInput.value = "";
+    }
+
+    function sentenceCase(value) {
+      return value.charAt(0).toUpperCase() + value.slice(1);
+    }
+
+    function createTaskRow(task) {
+      const row = document.createElement("article");
+      row.className = "task-row rounded-2xl p-4";
+      if (task.done) row.classList.add("is-done");
+      if (task.id === state.activeTaskId) row.classList.add("is-active");
+      row.dataset.id = task.id;
+
+      const wrap = document.createElement("div");
+      wrap.className = "flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between";
+
+      const main = document.createElement("div");
+      main.className = "min-w-0";
+
+      const meta = document.createElement("p");
+      meta.className = "text-xs font-black uppercase tracking-[0.2em] text-cyan-100/80";
+      meta.textContent = `${formatTime(task.time)} / ${task.area} / ${task.action}`;
+
+      const title = document.createElement("h4");
+      title.className = "task-title mt-2 text-lg font-black text-white";
+      title.textContent = task.title;
+
+      const detail = document.createElement("p");
+      detail.className = "mt-1 text-sm font-bold text-slate-400";
+      detail.textContent = `${task.priority} priority`;
+
+      main.append(meta, title, detail);
+
+      const controls = document.createElement("div");
+      controls.className = "flex flex-wrap gap-2 sm:justify-end";
+
+      const doneButton = document.createElement("button");
+      doneButton.className = "btn-secondary !min-h-10 !px-4 !py-2 text-sm";
+      doneButton.type = "button";
+      doneButton.textContent = task.done ? "Undo" : "Done";
+      doneButton.addEventListener("click", () => toggleTask(task.id));
+
+      const focusButton = document.createElement("button");
+      focusButton.className = "btn-secondary !min-h-10 !px-4 !py-2 text-sm";
+      focusButton.type = "button";
+      focusButton.textContent = "Focus";
+      focusButton.addEventListener("click", () => focusTask(task.id));
+
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "btn-danger !min-h-10 !px-4 !py-2 text-sm";
+      deleteButton.type = "button";
+      deleteButton.textContent = "Delete";
+      deleteButton.addEventListener("click", () => deleteTask(task.id));
+
+      controls.append(doneButton, focusButton, deleteButton);
+      wrap.append(main, controls);
+      row.append(wrap);
+      return row;
+    }
+
+    function renderTaskList() {
+      const tasks = sortTasks(state.tasks);
+      els.taskList.innerHTML = "";
+
+      if (!tasks.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state p-6 text-center";
+        empty.textContent = "No activities yet. Add one above or choose a routine template.";
+        els.taskList.append(empty);
+        return;
+      }
+
+      tasks.forEach(task => els.taskList.append(createTaskRow(task)));
+    }
+
+    function renderStatus() {
+      const total = state.tasks.length;
+      const done = state.tasks.filter(task => task.done).length;
+      const remaining = total - done;
+      const progress = total ? Math.round((done / total) * 100) : 0;
+      const battery = Math.max(38, Math.min(100, 96 - remaining * 5 + done * 2));
+      const nextTask = sortTasks(state.tasks).find(task => !task.done);
+
+      els.progressText.textContent = `${progress}%`;
+      els.progressBar.style.width = `${progress}%`;
+      els.batteryText.textContent = `${battery}%`;
+      els.batteryBar.style.width = `${battery}%`;
+      els.nextFocus.textContent = nextTask ? `${formatTime(nextTask.time)} / ${nextTask.title}` : "All clear";
+      els.queueSummary.textContent = total
+        ? `${total} activities planned, ${done} complete, ${remaining} remaining.`
+        : "No activities loaded yet.";
+      els.modeText.textContent = state.settings.quiet ? "Quiet" : state.settings.safety ? "Balanced" : "Fast assist";
+      els.quietToggle.checked = state.settings.quiet;
+      els.safetyToggle.checked = state.settings.safety;
+      els.clearDoneBtn.disabled = done === 0;
+      els.runBtn.disabled = state.isRunning || remaining === 0;
+    }
+
+    function renderTemplates() {
+      els.templateGrid.innerHTML = "";
+      Object.entries(routineTemplates).forEach(([key, template]) => {
+        const button = document.createElement("button");
+        button.className = "template-btn";
+        button.type = "button";
+        button.dataset.template = key;
+
+        const title = document.createElement("span");
+        title.className = "block text-xl font-black text-white";
+        title.textContent = template.name;
+
+        const summary = document.createElement("span");
+        summary.className = "mt-2 block text-sm leading-6 text-slate-400";
+        summary.textContent = template.summary;
+
+        const count = document.createElement("span");
+        count.className = "mt-5 block text-xs font-black uppercase tracking-[0.22em] text-cyan-100";
+        count.textContent = `${template.tasks.length} activities`;
+
+        button.append(title, summary, count);
+        button.addEventListener("click", () => {
+          addTasks(template.tasks, `${template.name} added with ${template.tasks.length} useful activities.`);
+          document.querySelector("#system").scrollIntoView({ behavior: "smooth" });
+        });
+        els.templateGrid.append(button);
+      });
+    }
+
+    function render() {
+      renderTaskList();
+      renderStatus();
+    }
+
+    function toggleTask(id) {
+      const task = state.tasks.find(item => item.id === id);
+      if (!task) return;
+      task.done = !task.done;
+      saveTasks();
+      render();
+      setRobotMessage(task.done ? `${task.title} marked complete.` : `${task.title} returned to the queue.`, "Queue updated");
+    }
+
+    function focusTask(id) {
+      const task = state.tasks.find(item => item.id === id);
+      if (!task) return;
+      state.activeTaskId = task.id;
+      render();
+      const message = `Focusing on ${task.title}. ${state.settings.safety ? "Safety confirmation is enabled." : "Fast assist mode is enabled."}`;
+      setRobotMessage(message, "Focus selected");
+      speak(message);
+    }
+
+    function deleteTask(id) {
+      const task = state.tasks.find(item => item.id === id);
+      state.tasks = state.tasks.filter(item => item.id !== id);
+      if (state.activeTaskId === id) state.activeTaskId = null;
+      saveTasks();
+      render();
+      setRobotMessage(task ? `${task.title} removed from the plan.` : "Activity removed from the plan.", "Queue updated");
+    }
+
+    async function runAssistMode() {
+      const queue = sortTasks(state.tasks).filter(task => !task.done);
+      if (!queue.length) return;
+
+      state.isRunning = true;
+      renderStatus();
+      setRobotMessage("Assist mode started. I will highlight each next action.", "Assist mode active");
+
+      for (const task of queue.slice(0, 6)) {
+        state.activeTaskId = task.id;
+        render();
+        const safetyPrefix = state.settings.safety ? "Confirm path is clear, then " : "";
+        const message = `${safetyPrefix}${task.action.toLowerCase()} for ${task.title} at ${formatTime(task.time)}.`;
+        setRobotMessage(message, "Working through queue");
+        speak(message);
+        await wait(1700);
+      }
+
+      state.activeTaskId = null;
+      state.isRunning = false;
+      render();
+      setRobotMessage("Assist preview finished. Mark items done as you complete them.", "Ready for updates");
+    }
+
+    function wait(ms) {
+      return new Promise(resolve => window.setTimeout(resolve, ms));
+    }
+
+    function loadDemoDay() {
+      state.tasks = demoTasks.map(normalizeTask);
+      saveTasks();
+      render();
+      setRobotMessage("Demo day loaded with home, health, meals, and evening support.", "Demo loaded");
+      document.querySelector("#system").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function resetData() {
+      state.tasks = [];
+      state.activeTaskId = null;
+      state.settings = { quiet: false, safety: true };
+      saveTasks();
+      saveSettings();
+      render();
+      setRobotMessage("Prototype data reset. Add a new activity to begin again.", "Reset complete");
+    }
+
+    function setupVoiceRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) {
+        els.voiceBtn.disabled = true;
+        els.voiceBtn.textContent = "Voice Unavailable";
+        return;
+      }
+
+      const recognition = new SpeechRecognition();
+      recognition.lang = "en-US";
+      recognition.interimResults = false;
+
+      els.voiceBtn.addEventListener("click", () => {
+        recognition.start();
+        els.voiceBtn.textContent = "Listening";
+        setRobotMessage("Listening for a daily activity command.", "Voice input");
+      });
+
+      recognition.addEventListener("result", event => {
+        const transcript = event.results[0][0].transcript;
+        els.commandInput.value = transcript;
+        handleCommand(transcript);
+      });
+
+      recognition.addEventListener("end", () => {
+        els.voiceBtn.textContent = "Use Voice";
+      });
+
+      recognition.addEventListener("error", () => {
+        els.voiceBtn.textContent = "Use Voice";
+        setRobotMessage("Voice input stopped. You can still type the command.", "Voice input");
+      });
+    }
+
+    els.taskForm.addEventListener("submit", event => {
+      event.preventDefault();
+      addTask({
+        title: els.taskName.value,
+        area: els.taskArea.value,
+        time: els.taskTime.value,
+        priority: els.taskPriority.value,
+        action: els.taskAction.value
+      }, `${els.taskName.value.trim()} scheduled for ${formatTime(els.taskTime.value)}.`);
+      els.taskForm.reset();
+      els.taskTime.value = currentTimeValue(30);
+      els.taskName.focus();
+    });
+
+    els.commandForm.addEventListener("submit", event => {
+      event.preventDefault();
+      handleCommand(els.commandInput.value);
+    });
+
+    els.runBtn.addEventListener("click", runAssistMode);
+
+    els.clearDoneBtn.addEventListener("click", () => {
+      const before = state.tasks.length;
+      state.tasks = state.tasks.filter(task => !task.done);
+      saveTasks();
+      render();
+      setRobotMessage(`${before - state.tasks.length} completed activities cleared.`, "Queue cleaned");
+    });
+
+    els.quietToggle.addEventListener("change", () => {
+      state.settings.quiet = els.quietToggle.checked;
+      saveSettings();
+      renderStatus();
+      setRobotMessage(state.settings.quiet ? "Quiet mode enabled. I will avoid spoken updates." : "Quiet mode disabled. Spoken updates are available.", "Mode changed");
+    });
+
+    els.safetyToggle.addEventListener("change", () => {
+      state.settings.safety = els.safetyToggle.checked;
+      saveSettings();
+      renderStatus();
+      setRobotMessage(state.settings.safety ? "Safety confirmation enabled before movement." : "Fast assist mode enabled. Use with care.", "Mode changed");
+    });
+
+    els.speakBtn.addEventListener("click", () => {
+      const total = state.tasks.length;
+      const remaining = state.tasks.filter(task => !task.done).length;
+      const message = total ? `DailyBot status: ${remaining} activities remaining out of ${total}.` : "DailyBot status: no activities planned yet.";
+      setRobotMessage(message, "Status spoken");
+      speak(message);
+    });
+
+    els.resetBtn.addEventListener("click", resetData);
+    els.heroDemoBtn.addEventListener("click", loadDemoDay);
+
+    els.taskTime.value = currentTimeValue(30);
+    els.quietToggle.checked = state.settings.quiet;
+    els.safetyToggle.checked = state.settings.safety;
+    renderTemplates();
+    render();
+    setupVoiceRecognition();
+  </script>
+</body>
+</html>
